@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    NET_WORTH_DB_PATH=/data/net_worth.sqlite3
+
+WORKDIR /app
+
+RUN groupadd --gid 10001 net-worth \
+    && useradd --uid 10001 --gid net-worth --no-create-home net-worth \
+    && install -d -o net-worth -g net-worth /data
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY --chown=net-worth:net-worth net_worth_app ./net_worth_app
+COPY --chown=net-worth:net-worth net_worth_web ./net_worth_web
+
+USER net-worth
+
+EXPOSE 8080
+
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "2", "--access-logfile", "-", "--error-logfile", "-", "net_worth_web.app:app"]
+

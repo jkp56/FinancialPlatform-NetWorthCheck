@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="open-bills-panel">
+  <div class="page-heading">
+    <div>
+      <h1>Openstaande rekeningen</h1>
+      <p>Deze regels blijven bestaan totdat je ze wijzigt of verwijdert. Het actuele totaal wordt toegepast op een nieuwe of open week.</p>
+    </div>
+    <strong class="total-pill">{{ money(open_bills_total) }}</strong>
+  </div>
+
+  <form method="post" action="{{ url_for('save_open_bill') }}" class="inline-form">
+    <input name="description" placeholder="Omschrijving">
+    <input name="amount" placeholder="1.234,56">
+    <button type="submit" class="primary">Toevoegen</button>
+  </form>
+
+  <div class="table-scroll open-bills-scroll">
+    <table class="open-bills-table">
+      <colgroup>
+        <col>
+        <col class="amount-col">
+        <col class="actions-col">
+      </colgroup>
+      <thead><tr><th>Omschrijving</th><th>Bedrag</th><th></th></tr></thead>
+      <tbody>
+        {% for bill in open_bills %}
+          <tr>
+            <form method="post" action="{{ url_for('save_open_bill') }}">
+              <td>
+                <input type="hidden" name="bill_id" value="{{ bill.id }}">
+                <input name="description" value="{{ bill.description }}">
+              </td>
+              <td class="amount-cell"><input name="amount" value="{{ amount_input(bill.amount) }}"></td>
+              <td class="actions-cell">
+                <button type="submit">Wijzigen</button>
+            </form>
+                <form method="post" action="{{ url_for('delete_open_bill', bill_id=bill.id) }}">
+                  <button type="submit" class="danger">Verwijderen</button>
+                </form>
+              </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="crud-panel">
+  <div class="page-heading">
+    <div>
+      <h1>Broker/Bank</h1>
+      <p>Beheer de keuzelijst voor rente- en dividendinkomsten.</p>
+    </div>
+    <a class="button" href="{{ url_for('passive_income') }}">Terug naar passief inkomen</a>
+  </div>
+
+  <form method="post" action="{{ url_for('save_passive_income_source') }}" class="inline-form">
+    <input type="hidden" name="source_id" value="{{ selected.id if selected else '' }}">
+    <input name="name" value="{{ selected.name if selected else '' }}" placeholder="Broker/Bank">
+    <label class="check"><input type="checkbox" name="active" {{ "checked" if not selected or selected.active else "" }}> Actief</label>
+    <button type="submit" class="primary">Opslaan</button>
+    <a class="button" href="{{ url_for('passive_income_sources') }}">Nieuw</a>
+  </form>
+
+  <div class="table-scroll crud-scroll">
+    <table>
+      <thead><tr><th>Broker/Bank</th><th>Actief</th><th></th></tr></thead>
+      <tbody>
+        {% for source in sources %}
+          <tr>
+            <td><a href="{{ url_for('passive_income_sources', id=source.id) }}">{{ source.name }}</a></td>
+            <td>{{ "Ja" if source.active else "Nee" }}</td>
+            <td class="actions-cell">
+              <form method="post" action="{{ url_for('delete_passive_income_source', source_id=source.id) }}">
+                <button type="submit" class="danger">Verwijderen</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="crud-panel">
+  <div class="page-heading">
+    <div>
+      <h1>Fondsen</h1>
+      <p>Beheer de fondsen/ISINs die je aan dividendregels koppelt.</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="{{ url_for('passive_income') }}">Terug naar passief inkomen</a>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('save_passive_income_fund') }}" class="fund-form">
+    <input type="hidden" name="fund_id" value="{{ selected.id if selected else '' }}">
+    <label>Naam<input name="name" value="{{ selected.name if selected else '' }}" placeholder="Naam"></label>
+    <label>ISIN<input name="isin" value="{{ selected.isin if selected else '' }}" placeholder="ISIN"></label>
+    <label>Symbool<input name="symbol" value="{{ selected.symbol if selected else '' }}" placeholder="Symbool"></label>
+    <label>Valuta<input name="currency" value="{{ selected.currency if selected else '' }}" placeholder="EUR"></label>
+    <label class="check"><input type="checkbox" name="active" {{ "checked" if not selected or selected.active else "" }}> Actief</label>
+    <button type="submit" class="primary">Opslaan</button>
+    <a class="button" href="{{ url_for('passive_income_funds') }}">Nieuw</a>
+  </form>
+
+  <div class="table-scroll crud-scroll">
+    <table>
+      <thead><tr><th>Naam</th><th>ISIN</th><th>Symbool</th><th>Valuta</th><th>Actief</th><th></th></tr></thead>
+      <tbody>
+        {% for fund in funds %}
+          <tr>
+            <td><a href="{{ url_for('passive_income_funds', id=fund.id) }}">{{ fund.name }}</a></td>
+            <td>{{ fund.isin }}</td>
+            <td>{{ fund.symbol }}</td>
+            <td>{{ fund.currency }}</td>
+            <td>{{ "Ja" if fund.active else "Nee" }}</td>
+            <td class="actions-cell">
+              <form method="post" action="{{ url_for('delete_passive_income_fund', fund_id=fund.id) }}">
+                <button type="submit" class="danger">Verwijderen</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

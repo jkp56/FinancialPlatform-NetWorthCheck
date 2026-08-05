@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="kpis page-kpis">
+  <div class="kpi"><span>Deze maand</span><strong>{{ money(summary["current_month"]) }}</strong></div>
+  <div class="kpi"><span>Vorige maand</span><strong>{{ money(summary["previous_month"]) }}</strong></div>
+  <div class="kpi"><span>Laatste 12 maanden</span><strong>{{ money(summary["last_12_months"]) }}</strong></div>
+  <div class="kpi"><span>Gem. per maand</span><strong>{{ money(summary["monthly_average_12"]) }}</strong></div>
+</section>
+
+<section class="passive-income-panel">
+  <div class="page-heading">
+    <div>
+      <h1>Passief inkomen</h1>
+      <p>Voer rente, dividend en andere passieve inkomsten in op de datum waarop ze binnenkomen.</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="{{ url_for('passive_income_sources') }}">Broker/Bank beheren</a>
+      <a class="button" href="{{ url_for('passive_income_funds') }}">Fondsen beheren</a>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('save_passive_income') }}" class="income-form">
+    <label>Datum<input name="income_date" value="{{ date_input() }}"></label>
+    <label>Broker/Bank
+      <select name="source" required>
+        <option value="">Kies...</option>
+        {% for source in sources %}
+          <option value="{{ source.name }}">{{ source.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Categorie
+      <select name="category" required>
+        {% for category in categories %}
+          <option value="{{ category }}">{{ category }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Bedrag<input name="amount" placeholder="1.234,56"></label>
+    <label>Fonds
+      <select name="fund_id">
+        <option value="">Geen / niet van toepassing</option>
+        {% for fund in funds %}
+          <option value="{{ fund.id }}">{{ fund.name }}{% if fund.isin %} | {{ fund.isin }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="wide">Opmerking<input name="notes"></label>
+    <button type="submit" class="primary">Toevoegen</button>
+  </form>
+
+  <form method="get" action="{{ url_for('passive_income') }}" class="filter-form">
+    <label>Maand
+      <select name="month">
+        {% for month_value, month_name in months %}
+          <option value="{{ month_value }}" {{ "selected" if month_value == selected_month else "" }}>{{ month_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Jaar
+      <select name="year">
+        {% for year in years %}
+          <option value="{{ year }}" {{ "selected" if year == selected_year else "" }}>{{ year }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Filter</button>
+    <div class="filter-total">
+      <span>Totaal selectie</span>
+      <strong>{{ money(filtered_total) }}</strong>
+    </div>
+  </form>
+
+  <div class="table-scroll passive-income-scroll">
+    <table class="passive-income-table">
+      <colgroup>
+        <col class="date-col">
+        <col>
+        <col class="category-col">
+        <col class="amount-col">
+        <col class="fund-col">
+        <col class="notes-col">
+        <col class="actions-col">
+      </colgroup>
+      <thead><tr><th>Datum</th><th>Broker/Bank</th><th>Categorie</th><th>Bedrag</th><th>Fonds</th><th>Opmerking</th><th></th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <form method="post" action="{{ url_for('save_passive_income') }}">
+              <td class="date-cell">
+                <input type="hidden" name="entry_id" value="{{ entry.id }}">
+                <input name="income_date" value="{{ format_date(entry.income_date) }}">
+              </td>
+              <td>
+                <select name="source" required>
+                  {% for source in sources %}
+                    <option value="{{ source.name }}" {{ "selected" if source.name == entry.source else "" }}>{{ source.name }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>
+                <select name="category" required>
+                  {% for category in categories %}
+                    <option value="{{ category }}" {{ "selected" if category == entry.category else "" }}>{{ category }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td class="amount-cell"><input name="amount" value="{{ amount_input(entry.amount) }}"></td>
+              <td>
+                <select name="fund_id">
+                  <option value="">Geen / niet van toepassing</option>
+                  {% for fund in funds %}
+                    <option value="{{ fund.id }}" {{ "selected" if fund.id == entry.fund_id else "" }}>{{ fund.name }}{% if fund.isin %} | {{ fund.isin }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td class="notes-cell"><input name="notes" value="{{ entry.notes }}"></td>
+              <td class="actions-cell">
+                <button type="submit">Wijzigen</button>
+            </form>
+                <form method="post" action="{{ url_for('delete_passive_income', entry_id=entry.id) }}">
+                  <button type="submit" class="danger">Verwijderen</button>
+                </form>
+              </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

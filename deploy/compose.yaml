@@ -1,0 +1,36 @@
+services:
+  net-worth-check:
+    build:
+      context: ..
+      dockerfile: Dockerfile.nuc
+    image: net-worth-check:local
+    container_name: net-worth-check
+    restart: unless-stopped
+    init: true
+    env_file:
+      - /etc/apps/net-worth-check.env
+    environment:
+      NET_WORTH_DB_PATH: /data/net_worth.sqlite3
+    ports:
+      - "127.0.0.1:8020:8080"
+    volumes:
+      - ../../data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 15s
+

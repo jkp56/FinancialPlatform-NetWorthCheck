@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="crud-panel">
+  <h1>{{ title }}</h1>
+  <form method="post" action="{{ url_for('save_item', table=table) }}" class="inline-form">
+    <input type="hidden" name="item_id" value="{{ selected.id if selected else '' }}">
+    <input name="name" value="{{ selected.name if selected else '' }}" placeholder="Naam">
+    <input name="category" value="{{ selected.category if selected else '' }}" placeholder="Categorie">
+    <label class="check"><input type="checkbox" name="active" {{ "checked" if not selected or selected.active else "" }}> Actief</label>
+    <button type="submit" class="primary">Opslaan</button>
+    <a class="button" href="{{ url_for('items', table=table) }}">Nieuw</a>
+  </form>
+  <div class="table-scroll crud-scroll">
+    <table>
+      <thead><tr><th>Naam</th><th>Categorie</th><th>Actief</th><th></th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td><a href="{{ url_for('items', table=table, id=item.id) }}">{{ item.name }}</a></td>
+            <td>{{ item.category }}</td>
+            <td>{{ "Ja" if item.active else "Nee" }}</td>
+            <td class="actions-cell">
+              <form method="post" action="{{ url_for('delete_item', table=table, item_id=item.id) }}">
+                <button type="submit" class="danger">Verwijderen</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashboard-context">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Getoonde peildatum: <strong>{{ format_date(selected["entry_date"]) if selected else "-" }}</strong></p>
+  </div>
+  <form method="get" action="{{ url_for('dashboard') }}" class="dashboard-week-form">
+    <label>Week
+      <select name="week" onchange="this.form.submit()">
+        {% for row in rows|reverse %}
+          <option value="{{ row["id"] }}" {{ "selected" if selected and row["id"] == selected["id"] else "" }}>
+            {{ format_date(row["entry_date"]) }} - {{ money(row["net_worth"]) }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Tonen</button>
+  </form>
+</section>
+
+<section class="kpis dashboard-kpis">
+  <div class="kpi"><span>Net worth</span><strong>{{ money(latest["net_worth"]) if latest else money(0) }}</strong></div>
+  <div class="kpi"><span>Mutatie vorige week</span><strong class="{{ 'positive' if delta > 0 else 'negative' if delta < 0 else '' }}">{{ money(delta) }}</strong></div>
+  <div class="kpi"><span>Assets</span><strong>{{ money(latest["total_assets"]) if latest else money(0) }}</strong></div>
+  <div class="kpi"><span>Liabilities</span><strong>{{ money(latest["total_liabilities"]) if latest else money(0) }}</strong></div>
+  <div class="kpi"><span>Passief maand peildatum</span><strong>{{ money(passive_summary["current_month"]) }}</strong></div>
+  <div class="kpi"><span>Gem. passief 12 mnd</span><strong>{{ money(passive_summary["monthly_average_12"]) }}</strong></div>
+  <div class="kpi"><span>Openstaande rekeningen</span><strong>{{ money(open_bills_total) }}</strong></div>
+</section>
+
+<section class="grid two dashboard-grid">
+  <div class="compact-panel">
+    <h1>Trend</h1>
+    <div class="table-scroll dashboard-table-scroll">
+      <table>
+        <thead><tr><th>Datum</th><th>Assets</th><th>Liabilities</th><th>Net worth</th></tr></thead>
+        <tbody>
+          {% for row in rows|reverse %}
+            <tr>
+              <td>{{ format_date(row["entry_date"]) }}</td>
+              <td class="amount-display">{{ aligned_money(row["total_assets"]) }}</td>
+              <td class="amount-display">{{ aligned_money(row["total_liabilities"]) }}</td>
+              <td class="amount-display strong">{{ aligned_money(row["net_worth"]) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="compact-panel">
+    <h1>Vermogensmix</h1>
+    <div class="table-scroll dashboard-table-scroll">
+      <table>
+        <thead><tr><th>Categorie</th><th>Waarde</th><th>Aandeel</th></tr></thead>
+        <tbody>
+          {% for category, amount in grouped %}
+            <tr>
+              <td>{{ category }}</td>
+              <td class="amount-display">{{ aligned_money(amount) }}</td>
+              <td class="amount-display">{{ aligned_percent(amount / total_grouped) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="drilldown-panel">
+  <h1>Drilldown bezittingen</h1>
+  <div class="table-scroll drilldown-scroll">
+    <table class="drilldown-table">
+      <colgroup>
+        <col class="group-col">
+        <col class="post-col">
+        <col class="amount-col">
+        <col class="change-col">
+      </colgroup>
+      <thead><tr><th>Groep</th><th>Post</th><th>Waarde</th><th>Wijziging vorige week</th></tr></thead>
+      <tbody>
+        {% for row in breakdown %}
+          <tr>
+            <td>{{ row["category"] }}</td>
+            <td>{{ row["name"] }}</td>
+            <td class="amount-display">{{ aligned_money(row["amount"]) }}</td>
+            <td class="amount-display">{{ aligned_change(row["change_amount"], row["change_percent"]) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

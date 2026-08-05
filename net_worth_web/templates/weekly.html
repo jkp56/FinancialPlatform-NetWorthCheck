@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="actions">
+  <a class="button primary" href="{{ url_for('new_week') }}">Nieuwe week</a>
+  {% if selected and selected.locked %}
+    <form method="post" action="{{ url_for('unlock_week', weekly_id=selected.id) }}">
+      <button type="submit">Ontgrendel week</button>
+    </form>
+  {% endif %}
+  {% if selected and not selected.locked %}
+    <form method="post" action="{{ url_for('delete_week', weekly_id=selected.id) }}">
+      <button type="submit" class="danger">Verwijderen</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="grid split weekly-layout">
+  <div>
+    <h1>Weken</h1>
+    <div class="table-scroll weekly-list-scroll">
+      <table>
+        <thead><tr><th>Datum</th><th>Status</th><th>Net worth</th></tr></thead>
+        <tbody>
+          {% for entry in entries %}
+            {% set totals = totals_by_id.get(entry.id) %}
+            <tr class="{{ 'selected' if selected and selected.id == entry.id else '' }}">
+              <td><a href="{{ url_for('weekly', id=entry.id) }}">{{ format_date(entry.entry_date) }}</a></td>
+              <td>{{ "Vergrendeld" if entry.locked else "Open" }}</td>
+              <td class="amount-display">{{ aligned_money(totals["net_worth"] if totals else 0) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('save_week') }}" class="form-panel weekly-form-panel">
+    <input type="hidden" name="weekly_id" value="{{ form.id }}">
+    {% set readonly = not can_edit %}
+    <div class="form-grid">
+      <label>Datum<input name="entry_date" value="{{ form.entry_date }}" {{ "readonly" if readonly else "" }}></label>
+      <label class="wide">Opmerkingen<input name="notes" value="{{ form.notes }}" {{ "readonly" if readonly else "" }}></label>
+    </div>
+
+    <div class="grid two compact">
+      <div>
+        <h1>Assets</h1>
+        {% for item in assets %}
+          <label class="money-row">{{ item.name }}<input name="asset_{{ item.id }}" value="{{ form.asset_values.get(item.id, '0,00') }}" {{ "readonly" if readonly else "" }}></label>
+        {% endfor %}
+      </div>
+      <div>
+        <h1>Liabilities</h1>
+        {% for item in liabilities %}
+          <label class="money-row">{{ item.name }}<input name="liability_{{ item.id }}" value="{{ form.liability_values.get(item.id, '0,00') }}" {{ "readonly" if readonly else "" }}></label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <button type="submit" class="primary" {{ "disabled" if readonly else "" }}>Opslaan week</button>
+  </form>
+</section>
+{% endblock %}

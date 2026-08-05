@@ -1,0 +1,13 @@
+services:
+  net-worth:
+    build: .
+    environment:
+      NET_WORTH_DB_PATH: /data/net_worth.sqlite3
+      FLASK_SECRET_KEY: vervang-dit-door-een-lange-willekeurige-tekst
+      NET_WORTH_AUTH_USERNAME: jkpieters
+      NET_WORTH_AUTH_PASSWORD: jkp71256!
+    ports:
+      - "8080:8080"
+    volumes:
+      - /volume1/docker/net-worth-check/data:/data
+    restart: unless-stopped
