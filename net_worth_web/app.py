@@ -173,7 +173,7 @@ def create_app() -> Flask:
             filtered_total=sum(entry.amount for entry in entries),
             sources=db.list_passive_income_sources(active_only=True),
             funds=db.list_passive_income_funds(active_only=True),
-            categories=["Rente", "Dividend"],
+            categories=["Rente", "Dividend", "Rendement"],
             months=[
                 (0, "Alle maanden"),
                 (1, "Januari"),
