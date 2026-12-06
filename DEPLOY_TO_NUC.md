@@ -4,6 +4,40 @@ Deze procedure houdt de Synology-versie intact totdat de NUC-versie volledig is
 gecontroleerd. De tweede webapp gebruikt hostpoort `8020`; Crypto Admin blijft op
 `8010`.
 
+## Inhoud: welke stappen wanneer
+
+Kies eerst je situatie en volg dan alleen de stappen in die rij, in de aangegeven
+volgorde. Lees altijd eerst
+[Belangrijk: controleer steeds op welke computer je werkt](#belangrijk-controleer-steeds-op-welke-computer-je-werkt).
+
+| Situatie | Stappen (in volgorde) |
+|---|---|
+| **Code-update uitrollen** (normaal geval, bijv. nieuwe dashboardfunctie) | [12](#12-latere-code-update) |
+| **Containers draaien nog onder projectnaam `deploy`** (eenmalig, vóór de eerstvolgende update) | [Compose-projecten scheiden](#eenmalig-compose-projecten-scheiden-op-de-nuc) → daarna [12](#12-latere-code-update) |
+| **Eerste installatie op de NUC** (verhuizing vanaf de Synology) | [2](#2-vooraf-controleren) → [3](#3-eenmalig-mappen-op-de-nuc-maken) → [4](#4-productieconfiguratie-maken) → [5](#5-applicatiecode-vanaf-windows-uploaden) → [6](#6-eerste-testkopie-van-de-synology-database-maken) → [7](#7-container-op-de-nuc-bouwen-en-starten) → [8](#8-vanuit-windows-testen) → [9](#9-gedrag-tijdens-de-testperiode) → [10](#10-definitieve-omschakeling) |
+| **Status, logs of herstart** | [11](#11-dagelijks-beheer) |
+| **Er gaat iets mis** | [13](#13-veelvoorkomende-problemen) |
+
+Overzicht van alle onderdelen:
+
+| Onderdeel | Waarvoor | Wanneer |
+|---|---|---|
+| [Eenmalig: Compose-projecten scheiden](#eenmalig-compose-projecten-scheiden-op-de-nuc) | Containers van Crypto Admin en Net Worth Check onder eigen projectnaam zetten | Eenmalig, alleen als `docker inspect` nog projectnaam `deploy` toont |
+| [1. Vaste locaties](#1-vaste-locaties) | Naslag: paden, poorten, SSH-alias | Bij twijfel over een pad |
+| [Belangrijk: op welke computer](#belangrijk-controleer-steeds-op-welke-computer-je-werkt) | Windows, Synology en NUC uit elkaar houden | Altijd |
+| [2. Vooraf controleren](#2-vooraf-controleren) | Docker, Compose en vrije poort `8020` controleren | Eerste installatie |
+| [3. Mappen maken](#3-eenmalig-mappen-op-de-nuc-maken) | App-, data-, config- en back-upmappen aanmaken | Eerste installatie |
+| [4. Productieconfiguratie](#4-productieconfiguratie-maken) | `/etc/apps/net-worth-check.env` met sleutel en wachtwoord | Eerste installatie |
+| [5. Code uploaden](#5-applicatiecode-vanaf-windows-uploaden) | Code via `copy-to-nuc.ps1` naar de NUC (zonder database) | Eerste installatie |
+| [6. Testkopie database](#6-eerste-testkopie-van-de-synology-database-maken) | Kopie van de Synology-database op de NUC zetten | Eerste installatie |
+| [7. Bouwen en starten](#7-container-op-de-nuc-bouwen-en-starten) | Container bouwen met `install-ubuntu.sh` en healthcheck | Eerste installatie |
+| [8. Testen vanuit Windows](#8-vanuit-windows-testen) | SSH-tunnel, functionele controles, herstart- en reboottest | Eerste installatie |
+| [9. Testperiode](#9-gedrag-tijdens-de-testperiode) | Afspraken: Synology blijft bron voor echte invoer | Tijdens het testen |
+| [10. Definitieve omschakeling](#10-definitieve-omschakeling) | Definitieve databasekopie, NUC wordt de enige bron | Eenmalig, na geslaagde tests |
+| [11. Dagelijks beheer](#11-dagelijks-beheer) | Status, logs, herstart | Wanneer nodig |
+| [12. Latere code-update](#12-latere-code-update) | Nieuwe code uploaden, databaseback-up, opnieuw bouwen | Bij elke codewijziging |
+| [13. Problemen](#13-veelvoorkomende-problemen) | Poort bezet, containernaam bestaat, lege of niet-schrijfbare database | Bij fouten |
+
 ## Eenmalig: Compose-projecten scheiden op de NUC
 
 Elke app heeft een vaste projectnaam in `deploy/compose.yaml`: `crypto-admin`
