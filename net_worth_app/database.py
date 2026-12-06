@@ -701,7 +701,8 @@ def period_rows(period: str = "week", rows: list[sqlite3.Row] | None = None) -> 
     """Net worth per week, maand of jaar (oud -> nieuw), alleen-lezen.
 
     Net worth is een standwaarde: per maand/jaar telt de laatste weekmeting
-    binnen die periode. Mutatie is het verschil met de vorige periode.
+    binnen die periode. Mutatie is het verschil met de vorige periode; voor de
+    eerste periode (geen vorige) het verschil met de eerste meting erbinnen.
     """
     if period not in PERIODS:
         raise ValueError(f"Onbekende periode: {period}")
@@ -717,9 +718,11 @@ def period_rows(period: str = "week", rows: list[sqlite3.Row] | None = None) -> 
 
     # dashboard_rows is gesorteerd op datum, dus de laatste per sleutel wint.
     last_per_period: dict[str, sqlite3.Row] = {}
+    first_per_period: dict[str, sqlite3.Row] = {}
     counts: dict[str, int] = {}
     for row in rows:
         key = key_for(row["entry_date"])
+        first_per_period.setdefault(key, row)
         last_per_period[key] = row
         counts[key] = counts.get(key, 0) + 1
 
@@ -728,8 +731,14 @@ def period_rows(period: str = "week", rows: list[sqlite3.Row] | None = None) -> 
     for key in sorted(last_per_period):
         row = last_per_period[key]
         net = float(row["net_worth"])
-        delta = net - previous_net if previous_net is not None else None
-        delta_pct = delta / abs(previous_net) if delta is not None and previous_net else None
+        base_net = previous_net
+        base_date = None
+        if base_net is None and counts[key] > 1:
+            # Geen vorige periode: groei sinds de eerste meting in deze periode.
+            base_net = float(first_per_period[key]["net_worth"])
+            base_date = first_per_period[key]["entry_date"]
+        delta = net - base_net if base_net is not None else None
+        delta_pct = delta / abs(base_net) if delta is not None and base_net else None
         result.append(
             {
                 "id": int(row["id"]),
@@ -741,6 +750,7 @@ def period_rows(period: str = "week", rows: list[sqlite3.Row] | None = None) -> 
                 "net_worth": net,
                 "delta": delta,
                 "delta_pct": delta_pct,
+                "base_date": base_date,
             }
         )
         previous_net = net
