@@ -80,3 +80,7 @@ flask-*.log
 Thumbs.db
 Desktop.ini
 .DS_Store
+# ==========================================================
+# Versie-informatie (aangemaakt door deploy/copy-to-nuc.ps1)
+# ==========================================================
+BUILD_INFO

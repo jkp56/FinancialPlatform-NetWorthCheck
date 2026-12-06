@@ -15,6 +15,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=net-worth:net-worth net_worth_app ./net_worth_app
 COPY --chown=net-worth:net-worth net_worth_web ./net_worth_web
+# BUILD_INFO wordt door deploy/copy-to-nuc.ps1 aangemaakt; de wildcard maakt hem optioneel.
+COPY --chown=net-worth:net-worth VERSION BUILD_INFO* ./
 
 USER net-worth
 

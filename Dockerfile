@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY net_worth_app ./net_worth_app
 COPY net_worth_web ./net_worth_web
+COPY VERSION ./
 
 ENV NET_WORTH_DB_PATH=/data/net_worth.sqlite3
 

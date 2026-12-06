@@ -28,14 +28,34 @@ from formats import (  # noqa: E402
 )
 
 
+def load_version_info(root: Path = ROOT) -> dict[str, str]:
+    """Versie uit VERSION en, indien aanwezig, commit/builddatum uit BUILD_INFO.
+
+    BUILD_INFO wordt bij deploy door deploy/copy-to-nuc.ps1 geschreven. Zonder
+    dat bestand (lokaal ontwikkelen) is de commit 'dev'.
+    """
+    info = {"version": "onbekend", "commit": "dev", "built": ""}
+    version_file = root / "VERSION"
+    if version_file.is_file():
+        info["version"] = version_file.read_text(encoding="utf-8").strip() or info["version"]
+    build_file = root / "BUILD_INFO"
+    if build_file.is_file():
+        for line in build_file.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep and key.strip() in info and value.strip():
+                info[key.strip()] = value.strip()
+    return info
+
+
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY", "change-me-for-production")
     db.init_db()
+    version_info = load_version_info()
 
     @app.before_request
     def require_basic_auth():
-        if request.path == "/healthz":
+        if request.path in ("/healthz", "/version"):
             return None
         username = os.environ.get("NET_WORTH_AUTH_USERNAME")
         password = os.environ.get("NET_WORTH_AUTH_PASSWORD")
@@ -58,7 +78,15 @@ def create_app() -> Flask:
     def healthcheck():
         return Response("ok", 200, {"Content-Type": "text/plain; charset=utf-8"})
 
+    @app.get("/version")
+    def version():
+        text = f"{version_info['version']} ({version_info['commit']})"
+        if version_info["built"]:
+            text += f", gebouwd {version_info['built']}"
+        return Response(text + "\n", 200, {"Content-Type": "text/plain; charset=utf-8"})
+
     app.jinja_env.globals.update(
+        version_info=version_info,
         amount_input=amount_input,
         date_input=date_input,
         format_date=format_date,

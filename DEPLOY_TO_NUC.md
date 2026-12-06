@@ -436,6 +436,12 @@ sudo docker compose \
 
 ## 12. Latere code-update
 
+Hoog vóór de deploy het versienummer in `VERSION` op en commit dat samen met de
+wijziging (bijv. `1.1.0` → `1.2.0` voor een nieuwe functie, `1.1.1` voor een
+fix). Het script schrijft zelf een `BUILD_INFO` met de git-commit en het
+tijdstip; bij niet-gecommitte wijzigingen krijgt de commit het achtervoegsel
+`-dirty`. De versie staat daarna rechtsboven in de app.
+
 Vanaf Windows:
 
 ```powershell
@@ -455,8 +461,11 @@ sudo install -m 0600 "$database" "$backup"
 sudo chown jkpieters:jkpieters "$backup"
 sudo docker compose -f "$compose_file" up -d --build
 curl --fail http://127.0.0.1:8020/healthz
+curl --fail http://127.0.0.1:8020/version
 sudo docker compose -f "$compose_file" ps
 ```
+
+`/version` hoort het nieuwe versienummer en de gedeployde commit te tonen.
 
 ## 13. Veelvoorkomende problemen
 

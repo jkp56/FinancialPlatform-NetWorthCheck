@@ -23,8 +23,23 @@ $archiveName = "net-worth-check-app-$([guid]::NewGuid().ToString('N')).tar.gz"
 $localArchive = Join-Path ([System.IO.Path]::GetTempPath()) $archiveName
 $remoteArchive = "/home/$NucUser/$archiveName"
 $destination = "${NucUser}@${NucHost}"
+$buildInfoPath = Join-Path $projectRoot 'BUILD_INFO'
 
 try {
+    # Versie-informatie meegeven: op de NUC is geen .git aanwezig.
+    $version = (Get-Content -LiteralPath (Join-Path $projectRoot 'VERSION') -TotalCount 1).Trim()
+    $commit = (& git -C $projectRoot rev-parse --short HEAD 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not $commit) { $commit = 'onbekend' }
+    $dirty = (& git -C $projectRoot status --porcelain 2>$null)
+    if ($dirty) {
+        $commit = "$commit-dirty"
+        Write-Warning 'Er zijn niet-gecommitte wijzigingen; de build wordt gemarkeerd als -dirty.'
+    }
+    $buildDate = Get-Date -Format 'yyyy-MM-dd HH:mm'
+    $buildInfo = "version=$version`ncommit=$commit`nbuilt=$buildDate`n"
+    [System.IO.File]::WriteAllText($buildInfoPath, $buildInfo, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "Versie $version ($commit) van $buildDate"
+
     Write-Host 'Applicatiebestanden inpakken...'
     & tar `
         -czf $localArchive `
@@ -63,6 +78,9 @@ try {
     Write-Host "Gereed: de applicatie staat in $RemoteAppPath."
 }
 finally {
+    if (Test-Path -LiteralPath $buildInfoPath) {
+        Remove-Item -LiteralPath $buildInfoPath -Force
+    }
     if (Test-Path -LiteralPath $localArchive) {
         Remove-Item -LiteralPath $localArchive -Force
     }
