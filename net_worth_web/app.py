@@ -44,6 +44,15 @@ def load_version_info(root: Path = ROOT) -> dict[str, str]:
             key, sep, value = line.partition("=")
             if sep and key.strip() in info and value.strip():
                 info[key.strip()] = value.strip()
+    # Nederlandse weergave van de builddatum ('2026-12-06 14:30' -> '06-12-2026').
+    info["built_date"] = ""
+    info["built_label"] = info["built"]
+    if info["built"]:
+        try:
+            info["built_date"] = format_date(info["built"][:10])
+            info["built_label"] = (info["built_date"] + info["built"][10:]).strip()
+        except ValueError:
+            pass
     return info
 
 
