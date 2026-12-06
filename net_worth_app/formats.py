@@ -94,6 +94,22 @@ def date_input(value: str | date | None = None) -> str:
     return format_date(value)
 
 
+MONTH_NAMES = (
+    "januari", "februari", "maart", "april", "mei", "juni",
+    "juli", "augustus", "september", "oktober", "november", "december",
+)
+
+
+def period_label(period: str, key: str) -> str:
+    """Leesbaar label voor een periodesleutel ('2026-06-17', '2026-06' of '2026')."""
+    if period == "maand":
+        year, month = key.split("-")
+        return f"{MONTH_NAMES[int(month) - 1]} {year}"
+    if period == "jaar":
+        return key
+    return format_date(key)
+
+
 def parse_entry_date(value: str) -> str:
     text = value.strip()
     if not text:

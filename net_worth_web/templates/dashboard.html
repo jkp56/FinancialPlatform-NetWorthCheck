@@ -15,6 +15,7 @@
         {% endfor %}
       </select>
     </label>
+    <input type="hidden" name="periode" value="{{ period }}">
     <button type="submit">Tonen</button>
   </form>
 </section>
@@ -27,21 +28,43 @@
   <div class="kpi"><span>Passief maand peildatum</span><strong>{{ money(passive_summary["current_month"]) }}</strong></div>
   <div class="kpi"><span>Gem. passief 12 mnd</span><strong>{{ money(passive_summary["monthly_average_12"]) }}</strong></div>
   <div class="kpi"><span>Openstaande rekeningen</span><strong>{{ money(open_bills_total) }}</strong></div>
+  {% for label, prow in [
+    ("Mutatie " ~ (period_label("maand", selected_month.period) if selected_month else "maand"), selected_month),
+    ("Mutatie " ~ (selected_year.period if selected_year else "jaar"), selected_year),
+  ] %}
+    {% set d = prow.delta if prow and prow.delta is not none else 0 %}
+    {% set cls = 'positive' if d > 0 else 'negative' if d < 0 else '' %}
+    <div class="kpi" title="t.o.v. laatste meting van de vorige {{ 'maand' if loop.first else 'jaar' }}">
+      <span>{{ label }}</span>
+      <strong class="{{ cls }}">{{ money(d) }}</strong>
+      {% if prow and prow.delta_pct is not none %}<small class="{{ cls }}">{{ percent(prow.delta_pct) }}</small>{% endif %}
+    </div>
+  {% endfor %}
 </section>
 
 <section class="grid two dashboard-grid">
   <div class="compact-panel">
-    <h1>Trend</h1>
+    <div class="section-heading">
+      <h1>Trend per {{ period }}</h1>
+      <div class="segmented" role="group" aria-label="Periode">
+        {% for p in ["week", "maand", "jaar"] %}
+          <a href="{{ url_for('dashboard', periode=p, week=selected['id'] if selected else None) }}" class="{{ 'active' if p == period else '' }}">{{ p|capitalize }}</a>
+        {% endfor %}
+      </div>
+    </div>
     <div class="table-scroll dashboard-table-scroll">
       <table>
-        <thead><tr><th>Datum</th><th>Assets</th><th>Liabilities</th><th>Net worth</th></tr></thead>
+        <thead><tr><th>{{ "Datum" if period == "week" else "Periode" }}</th><th>Net worth</th><th>Mutatie</th></tr></thead>
         <tbody>
-          {% for row in rows|reverse %}
-            <tr>
-              <td>{{ format_date(row["entry_date"]) }}</td>
-              <td class="amount-display">{{ aligned_money(row["total_assets"]) }}</td>
-              <td class="amount-display">{{ aligned_money(row["total_liabilities"]) }}</td>
-              <td class="amount-display strong">{{ aligned_money(row["net_worth"]) }}</td>
+          {% for prow in period_rows|reverse %}
+            {% set is_selected = selected and selected["entry_date"].startswith(prow.period) %}
+            <tr class="{{ 'selected' if is_selected else '' }}" title="Assets {{ money(prow.total_assets) }} · Liabilities {{ money(prow.total_liabilities) }}">
+              <td>
+                {{ period_label(period, prow.period) }}
+                {% if period != "week" %}<small class="period-meta">t/m {{ format_date(prow.entry_date) }} · {{ prow.weeks }} wk</small>{% endif %}
+              </td>
+              <td class="amount-display strong">{{ aligned_money(prow.net_worth) }}</td>
+              <td class="amount-display">{{ aligned_change(prow.delta, prow.delta_pct) }}</td>
             </tr>
           {% endfor %}
         </tbody>

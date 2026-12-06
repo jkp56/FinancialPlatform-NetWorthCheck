@@ -445,6 +445,57 @@ label {
   min-width: 0;
 }
 
+.section-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.section-heading h1 {
+  margin: 0;
+}
+
+.segmented {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.segmented a {
+  color: var(--text);
+  font-size: 12px;
+  padding: 3px 10px;
+  text-decoration: none;
+}
+
+.segmented a + a {
+  border-left: 1px solid var(--line);
+}
+
+.segmented a.active {
+  background: var(--teal);
+  color: var(--white);
+}
+
+.period-meta {
+  color: var(--muted);
+  display: block;
+  font-size: 11px;
+}
+
+.dashboard-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+}
+
+.kpi small {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
 .dashboard-table-scroll {
   max-height: 160px;
 }

@@ -16,7 +16,16 @@ if str(APP_CORE) not in sys.path:
     sys.path.insert(0, str(APP_CORE))
 
 import database as db  # noqa: E402
-from formats import amount_input, date_input, format_date, money, parse_amount, parse_entry_date, percent  # noqa: E402
+from formats import (  # noqa: E402
+    amount_input,
+    date_input,
+    format_date,
+    money,
+    parse_amount,
+    parse_entry_date,
+    percent,
+    period_label,
+)
 
 
 def create_app() -> Flask:
@@ -58,6 +67,7 @@ def create_app() -> Flask:
         aligned_percent=aligned_percent,
         aligned_change=aligned_change,
         percent=percent,
+        period_label=period_label,
     )
 
     @app.get("/")
@@ -82,12 +92,23 @@ def create_app() -> Flask:
         total_grouped = sum(grouped.values()) or 1.0
         selected_date = date.fromisoformat(selected["entry_date"]) if selected else date.today()
         passive_summary = db.passive_income_summary(selected_date)
+        period = request.args.get("periode", "week")
+        if period not in db.PERIODS:
+            period = "week"
+        # Maand/jaar-mutaties volgen de gekozen peildatum: alleen weken t/m de geselecteerde week.
+        rows_until_selected = rows[: selected_index + 1] if selected_index is not None else []
+        month_rows = db.period_rows("maand", rows_until_selected)
+        year_rows = db.period_rows("jaar", rows_until_selected)
         return render_template(
             "dashboard.html",
             rows=rows,
             latest=selected,
             selected=selected,
             delta=delta,
+            period=period,
+            period_rows=db.period_rows(period, rows),
+            selected_month=month_rows[-1] if month_rows else None,
+            selected_year=year_rows[-1] if year_rows else None,
             grouped=sorted(grouped.items()),
             total_grouped=total_grouped,
             breakdown=breakdown,

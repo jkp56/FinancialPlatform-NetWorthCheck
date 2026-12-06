@@ -694,6 +694,59 @@ def dashboard_rows() -> list[sqlite3.Row]:
         ).fetchall()
 
 
+PERIODS = ("week", "maand", "jaar")
+
+
+def period_rows(period: str = "week", rows: list[sqlite3.Row] | None = None) -> list[dict]:
+    """Net worth per week, maand of jaar (oud -> nieuw), alleen-lezen.
+
+    Net worth is een standwaarde: per maand/jaar telt de laatste weekmeting
+    binnen die periode. Mutatie is het verschil met de vorige periode.
+    """
+    if period not in PERIODS:
+        raise ValueError(f"Onbekende periode: {period}")
+    if rows is None:
+        rows = dashboard_rows()
+
+    def key_for(entry_date: str) -> str:
+        if period == "maand":
+            return entry_date[:7]
+        if period == "jaar":
+            return entry_date[:4]
+        return entry_date
+
+    # dashboard_rows is gesorteerd op datum, dus de laatste per sleutel wint.
+    last_per_period: dict[str, sqlite3.Row] = {}
+    counts: dict[str, int] = {}
+    for row in rows:
+        key = key_for(row["entry_date"])
+        last_per_period[key] = row
+        counts[key] = counts.get(key, 0) + 1
+
+    result: list[dict] = []
+    previous_net: float | None = None
+    for key in sorted(last_per_period):
+        row = last_per_period[key]
+        net = float(row["net_worth"])
+        delta = net - previous_net if previous_net is not None else None
+        delta_pct = delta / abs(previous_net) if delta is not None and previous_net else None
+        result.append(
+            {
+                "id": int(row["id"]),
+                "period": key,
+                "entry_date": row["entry_date"],
+                "weeks": counts[key],
+                "total_assets": float(row["total_assets"]),
+                "total_liabilities": float(row["total_liabilities"]),
+                "net_worth": net,
+                "delta": delta,
+                "delta_pct": delta_pct,
+            }
+        )
+        previous_net = net
+    return result
+
+
 def asset_breakdown(weekly_id: int) -> list[sqlite3.Row]:
     with connect() as conn:
         return conn.execute(
